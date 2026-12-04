@@ -1,7 +1,9 @@
 from fastapi import APIRouter, HTTPException, Request, Response, status, Depends, Cookie
 from fastapi.concurrency import run_in_threadpool
 from bson import ObjectId
+from bson.errors import InvalidId
 from jose import JWTError
+from pydantic import BaseModel
 from datetime import datetime, timezone, timedelta
 
 from app.core.database import db
@@ -13,11 +15,35 @@ from app.core.security import (
     verify_password, 
     create_access_token,
     create_refresh_token,
-    decode_token
+    decode_token,
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    REFRESH_TOKEN_EXPIRE_DAYS,
 )
 
 
 router = APIRouter(tags=["Authentication"])
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str | None = None
+
+
+def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
+    """
+    Optional convenience cookie. The frontend and API live on different
+    *.onrender.com subdomains (cross-site), so the cookie needs
+    SameSite=None. Some browsers (e.g. Brave) block it anyway, which is why
+    the refresh token is ALSO returned in the response body and sent back by
+    the frontend explicitly.
+    """
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
+    )
 
 
 @router.post("/register")
@@ -138,20 +164,13 @@ async def login(data: LoginRequest, response: Response):
     access_token = create_access_token(data={"sub": str(user["_id"])})
     refresh_token = create_refresh_token(data={"sub": str(user["_id"])})
 
-    # Set refresh token in httponly cookie
-    response.set_cookie(
-        key="refresh_token",
-        value=refresh_token,
-        httponly=True,
-        secure=True,
-        samesite="lax",
-        max_age=7 * 24 * 60 * 60
-    )
+    _set_refresh_cookie(response, refresh_token)
 
     return {
         "access_token": access_token,
+        "refresh_token": refresh_token,
         "token_type": "bearer",
-        "expires_in": 3600,
+        "expires_in": ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         "user": {
             "id": str(user["_id"]),
             "full_name": user["full_name"],
@@ -180,46 +199,67 @@ async def get_current_user_info(current_user: dict = Depends(get_current_active_
 
 @router.post("/refresh")
 async def refresh_token(
-    request: Request,
-    refresh_token: str = Cookie(None)
+    response: Response,
+    body: RefreshRequest | None = None,
+    refresh_cookie: str | None = Cookie(None, alias="refresh_token"),
 ):
-    """Refresh access token using refresh token from cookie"""
-    
-    if not refresh_token:
+    """
+    Exchange a refresh token for a new access token.
+
+    The refresh token is read from the request body (preferred, works with
+    cross-site setups and browsers that block third-party cookies) or from
+    the httponly cookie. A fresh refresh token is issued on every call
+    (sliding session), so an active user stays logged in for as long as they
+    come back within REFRESH_TOKEN_EXPIRE_DAYS.
+    """
+    token = (body.refresh_token if body else None) or refresh_cookie
+
+    if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token not found"
         )
-    
+
     try:
-        payload = decode_token(refresh_token)
-        
+        payload = decode_token(token)
+
         # Verify it's a refresh token
         if payload.get("type") != "refresh":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token type"
             )
-        
+
         user_id = payload.get("sub")
-        
+        if not user_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token payload"
+            )
+
         # Check if user still exists and is active
-        user = await db.users.find_one({"_id": ObjectId(user_id)})
-        if not user or not user.get("is_active"):
+        try:
+            user = await db.users.find_one({"_id": ObjectId(user_id)})
+        except InvalidId:
+            user = None
+
+        if not user or not user.get("is_active", True):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found or inactive"
             )
-        
-        # Create new access token
+
         new_access_token = create_access_token(data={"sub": user_id})
-        
+        new_refresh_token = create_refresh_token(data={"sub": user_id})
+        _set_refresh_cookie(response, new_refresh_token)
+
         return {
             "access_token": new_access_token,
+            "refresh_token": new_refresh_token,
             "token_type": "bearer",
-            "expires_in": 3600
+            "expires_in": ACCESS_TOKEN_EXPIRE_MINUTES * 60
         }
-        
+
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -374,5 +414,5 @@ async def reset_password(token: str, request: ResetPasswordRequest):
 @router.post("/logout")
 async def logout(response: Response):
     """Logout user"""
-    response.delete_cookie("refresh_token")
+    response.delete_cookie("refresh_token", secure=True, samesite="none")
     return {"message": "Logged out successfully"}

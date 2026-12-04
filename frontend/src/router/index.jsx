@@ -33,11 +33,26 @@ import Error from '../pages/Error';
 
 // ── Route guards ────────────────────────────────────────────────────────────
 
-const LoadingScreen = () => (
-  <div className="min-h-screen flex items-center justify-center bg-white dark:bg-dark-950">
-    <div className="spinner w-12 h-12" />
-  </div>
-);
+const LoadingScreen = () => {
+  // Render's free tier sleeps when idle; tell the user why it's slow instead of
+  // leaving a bare spinner.
+  const [slow, setSlow] = React.useState(false);
+  React.useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-white dark:bg-dark-950">
+      <div className="spinner w-12 h-12" />
+      {slow && (
+        <p className="text-sm text-dark-500 dark:text-dark-400 text-center px-6">
+          Waking up the server… this can take up to a minute on the first visit.
+        </p>
+      )}
+    </div>
+  );
+};
 
 /** Shows Home for logged-in users, Landing for guests. */
 const SmartHome = () => {

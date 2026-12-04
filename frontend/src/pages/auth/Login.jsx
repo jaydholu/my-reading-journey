@@ -19,7 +19,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -48,7 +48,7 @@ const Login = () => {
 
     setLoading(true);
     try {
-      await login(formData.identifier, formData.password);
+      await login(formData.identifier, formData.password, rememberMe);
       toast.success(`Welcome back, ${formData.identifier.split('@')[0]}!`);
       navigate('/');
     } catch (error) {
