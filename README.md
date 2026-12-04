@@ -2,7 +2,7 @@
 
 > Your personal companion for tracking, rating, and organizing your reading life.
 
-![Version](https://img.shields.io/badge/version-5.1.5-blue)
+![Version](https://img.shields.io/badge/version-5.2.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.11+-blue)
 ![Node](https://img.shields.io/badge/node-18+-green)
@@ -11,11 +11,11 @@
 
 ## Overview
 
-**My Reading Journey** is a full-stack web application that helps readers track every book they read, rate and review them, manage a wishlist, view reading statistics, and import/export their data. Built with a FastAPI backend and a React frontend, it's designed to be fast, beautiful, and private.
+**My Reading Journey** is a full-stack web application that helps readers track every book they read, rate and review them, manage a wishlist, view reading statistics, and import/export their data. Built with a FastAPI backend and a React + Tailwind CSS frontend, it's designed to be fast, beautiful, and fully responsive on every device.
 
 ---
 
-##  Project Structure
+## Project Structure
 
 ```
 my-reading-journey/
@@ -34,15 +34,19 @@ my-reading-journey/
 │   ├── src/
 │   │   ├── api/              # Axios API clients
 │   │   ├── components/       # Reusable UI components
+│   │   │   ├── books/        # BookCard, BookForm, StarRating, …
+│   │   │   ├── common/       # Button, Input, Modal, SearchBar, Hero, …
+│   │   │   └── data/         # ImportBooks, ExportBooks
 │   │   ├── context/          # Auth & Theme context
-│   │   ├── hooks/            # Custom React hooks
-│   │   ├── layouts/          # Page layouts
+│   │   ├── hooks/            # Custom React hooks (useBooks, …)
+│   │   ├── layouts/          # RootLayout (Navbar + Footer)
 │   │   ├── pages/            # Route-level page components
 │   │   ├── router/           # React Router config
 │   │   └── utils/            # Formatters, validators, constants
 │   └── package.json
 │
-└── README.md                 # You are here
+├── .gitignore
+└── README.md
 ```
 
 ---
@@ -51,16 +55,22 @@ my-reading-journey/
 
 | Feature | Description |
 |---|---|
-| Book Tracking | Add, edit, and delete books with rich metadata |
-| Ratings & Reviews | Rate books with a half-star precision star system |
-| Favorites | Mark and filter your favorite reads |
-| Wishlist | Manage books you want to read with priority levels |
-| Statistics | Reading stats, genre breakdowns, monthly trends |
-| Export | Export your library (JSON/CSV) with selective sections |
-| Import | Import books from JSON or CSV files |
-| Dark Mode | Full light/dark theme support |
-| Auth | JWT-based auth with email verification & password reset |
-| Cover Images | Upload book covers via Cloudinary |
+| **Book Tracking** | Add, edit, and delete books with rich metadata (title, author, genre, ISBN, publisher, language, format, page count) |
+| **Ratings & Reviews** | Half-star precision star ratings and personal review notes |
+| **Favorites** | Mark books as favorites and browse them on a dedicated page |
+| **Wishlist** | Manage books you plan to read — set priority (1–5), price, acquisition type, and notes |
+| **Wishlist: Duplicate Detection** | Warns you when adding a book that already exists; lets you update the existing entry or add anyway (useful for different language editions) |
+| **Wishlist: Find Duplicates** | Scan your entire wishlist and resolve duplicate entries in one place |
+| **Statistics** | Books read, pages read, average rating, genre breakdown, monthly reading trends |
+| **Search & Filter** | Search by title, author, or genre; filter by status, genre, language, format, rating range, and favorites |
+| **Export** | Export your library to JSON or CSV, with selective sections |
+| **Import** | Import books from JSON or CSV files |
+| **Cover Images** | Upload book covers (Cloudinary CDN) |
+| **Remember Me** | Login persists across browser restarts when "Remember me" is checked; session-only otherwise |
+| **Dark Mode** | Full light/dark theme with warm "Reading Room" palette (terracotta + cream) |
+| **Self-hosted Fonts** | Source Serif 4 and Source Sans 3 via `@fontsource` — no Google Fonts dependency |
+| **Mobile Responsive** | Fully responsive on all screen sizes; search + filter layout adapts on mobile |
+| **Auth** | JWT-based auth with email verification, password reset, and profile management |
 
 ---
 
@@ -77,7 +87,7 @@ my-reading-journey/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/my-reading-journey.git
+git clone https://github.com/jaydholu/my-reading-journey.git
 cd my-reading-journey
 ```
 
@@ -133,8 +143,13 @@ FRONTEND_URL=http://localhost:3000
 ### Frontend `.env`
 
 ```env
-VITE_API_URL=http://localhost:8000/api/v1
 VITE_APP_NAME=My Reading Journey
+VITE_APP_VERSION=5.2.0
+VITE_API_URL=http://localhost:8000/api/v1
+VITE_AUTH_URL=http://localhost:8000/api/v1/auth
+VITE_BOOKS_URL=http://localhost:8000/api/v1/books
+VITE_WISHLIST_URL=http://localhost:8000/api/v1/wishlist
+FRONTEND_URL=http://localhost:5173
 ```
 
 ---
@@ -142,23 +157,47 @@ VITE_APP_NAME=My Reading Journey
 ## Tech Stack
 
 ### Backend
-- **FastAPI** — High-performance Python web framework
-- **MongoDB** + **Motor** — Async NoSQL database
+- **FastAPI** — High-performance async Python web framework
+- **MongoDB** + **Motor** — Async NoSQL database driver
 - **Cloudinary** — Image storage & CDN
-- **FastAPI-Mail** — Email sending
+- **FastAPI-Mail** — Transactional email
 - **python-jose** — JWT authentication
 - **Passlib + bcrypt** — Password hashing
-- **Pydantic v2** — Data validation
+- **Pydantic v2** — Data validation & serialisation
 
 ### Frontend
 - **React 18** — UI framework
 - **React Router 6** — Client-side routing
 - **Tailwind CSS 3** — Utility-first styling
-- **Framer Motion** — Animations
-- **Axios** — HTTP client
+- **Framer Motion** — Page & component animations
+- **Axios** — HTTP client with JWT interceptor
+- **@fontsource** — Self-hosted Bitter, Source Serif Pro, Source Serif 4, Source Sans 3 & Parkinsans
 - **date-fns** — Date formatting
 - **Lucide React** — Icon library
-- **Vite** — Build tool
+- **Vite** — Build tool & dev server
+
+---
+
+## Pages & Routes
+
+| Route | Page | Description |
+|---|---|---|
+| `/` | Home / Landing | Library grid for logged-in users; landing page for guests |
+| `/add-book` | Add Book | Full-page form to add a book to your library |
+| `/books/:id` | View Book | Book detail — cover, metadata, review, timeline |
+| `/books/:id/edit` | Edit Book | Edit all book fields |
+| `/favorites` | Favorites | Books marked as favorite |
+| `/wishlist` | Wishlist | Books you plan to read; search, sort, Find Duplicates |
+| `/wishlist/add` | Add to Wishlist | Dedicated page for adding a wishlist book |
+| `/import` | Import | Upload a JSON or CSV file to bulk-add books |
+| `/export` | Export | Download your library data |
+| `/settings` | Settings | Profile, password, appearance, data management |
+| `/about` | About | App information |
+| `/login` | Login | Email + password with Remember Me |
+| `/signup` | Sign Up | Register a new account |
+| `/forgot-password` | Forgot Password | Trigger a password-reset email |
+| `/reset-password/:token` | Reset Password | Set a new password via token |
+| `/verify-email` | Verify Email | Email address confirmation |
 
 ---
 
@@ -168,24 +207,42 @@ Base URL: `/api/v1`
 
 | Group | Endpoints |
 |---|---|
-| Auth | `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/refresh`, `/auth/verify-email/:token`, `/auth/forgot-password`, `/auth/reset-password/:token` |
-| Books | `GET/POST /books`, `GET/PUT/DELETE /books/:id`, `PATCH /books/:id/favorite`, `POST /books/:id/cover-image` |
-| Wishlist | `GET/POST /wishlist`, `GET/PUT/DELETE /wishlist/:id`, `POST /wishlist/:id/move-to-library` |
-| Users | `GET/PUT /users/me`, `POST /users/me/picture`, `PUT /users/me/password`, `DELETE /users/me/delete` |
-| Data | `GET /data/export/selective`, `POST /data/import`, `GET /data/export/json`, `GET /data/export/csv` |
+| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/refresh`, `GET /auth/verify-email/:token`, `POST /auth/forgot-password`, `POST /auth/reset-password/:token` |
+| **Books** | `GET /books`, `POST /books`, `GET /books/:id`, `PUT /books/:id`, `DELETE /books/:id`, `PATCH /books/:id/favorite`, `POST /books/:id/cover-image`, `GET /books/:id/next` |
+| **Books: Extras** | `GET /books/favorites`, `GET /books/stats` |
+| **Wishlist** | `GET /wishlist`, `POST /wishlist`, `GET /wishlist/:id`, `PUT /wishlist/:id`, `DELETE /wishlist/:id`, `POST /wishlist/:id/move-to-library` |
+| **Users** | `GET /users/me`, `PUT /users/me`, `POST /users/me/picture`, `PUT /users/me/password`, `DELETE /users/me/delete` |
+| **Data** | `GET /data/export/selective`, `GET /data/export/json`, `GET /data/export/csv`, `POST /data/import` |
 
-Interactive docs available at **http://localhost:8000/docs** (development mode).
+Interactive docs: **http://localhost:8000/docs**
+
+---
+
+## Design
+
+The app uses a "Reading Room" visual theme:
+
+- **Typefaces**: Bitter & Source Serif 4 (headings, book titles) · Parkinsans & Source Sans 3 (body, UI)
+- **Accent colour**: Terracotta `#C8773D` — warm, editorial, easy on the eyes
+- **Neutrals**: Warm cream (`dark-50`) → warm ink (`dark-950`) scale
+- **Secondary**: Sage green for "currently reading" / success states
+- Both light and dark mode use the same token set — dark mode flips the neutral scale
 
 ---
 
 ## Roadmap
 
-- [ ] Responsive mobile UI improvements
-- [ ] README files (backend, frontend)
-- [ ] Add book / Edit book UI/UX improvements
+- [x] "Reading Room" redesign — serif fonts, terracotta accent, warm neutrals
+- [x] Self-hosted fonts via `@fontsource` (no Google Fonts)
+- [x] Mobile-responsive search bar and filter layout
+- [x] Wishlist: duplicate detection + Find Duplicates scanner
+- [x] Wishlist: dedicated Add Book page (replaces modal)
+- [x] Remember Me (localStorage vs sessionStorage)
+- [x] Export filename uses logged-in username
 - [ ] Reading challenges & goal tracking
 - [ ] Book recommendations
 - [ ] Social sharing
+- [ ] Backend README + Frontend README
 
 ---
 
@@ -197,8 +254,8 @@ MIT © 2026 [Jay Dholu](https://jaydholu.in/)
 
 ## Contact
 
-- Mail:  [jaydholu92@gmail.com](mailto:jaydholu92@gmail.com)
-- GitHub:  [jaydholu](https://gitub.com/jaydholu)
-- LinkedIn:  [jaydholu](https://linkedin.com/in/jaydholu)
-- Instagram:  [\_jaydholu\_](https://instagram.com)
-- Twitter (X):  [@jay_dholu](https://x.com/jay_dholu)
+- Mail: [jaydholu92@gmail.com](mailto:jaydholu92@gmail.com)
+- GitHub: [jaydholu](https://github.com/jaydholu)
+- LinkedIn: [jaydholu](https://linkedin.com/in/jaydholu)
+- Instagram: [\_jaydholu\_](https://instagram.com/_jaydholu_)
+- Twitter (X): [@jay_dholu](https://x.com/jay_dholu)
