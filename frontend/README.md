@@ -15,8 +15,7 @@
 frontend/
 ├── public/
 │   ├── favicon.ico
-│   ├── logo.svg                # App logo SVG
-│   └── book.svg
+│   └── logo.svg                # App logo SVG
 ├── src/
 │   ├── api/
 │   │   ├── axios.js            # Axios instance with interceptors (auto token refresh)

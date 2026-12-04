@@ -94,7 +94,7 @@ const Favorites = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 border-t border-dark-200 dark:border-dark-700">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
             {[...Array(Math.min(itemsPerPage, 8))].map((_, i) => <BookCardSkeleton key={i} />)}
           </div>
         ) : favorites.length === 0 && totalItems === 0 ? (
@@ -120,7 +120,7 @@ const Favorites = () => {
               </h2>
             </motion.div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
               {favorites.map((book, index) => (
                 <BookCard key={book.id} book={book} index={index} onDelete={handleDelete} onFavoriteToggle={handleFavoriteToggle} />
               ))}

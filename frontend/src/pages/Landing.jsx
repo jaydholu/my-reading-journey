@@ -193,7 +193,7 @@ const Landing = () => {
 
       {/* ── Minimal landing nav ───────────────────────────── */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-white/90 dark:bg-dark-950/90 backdrop-blur-md border-b border-dark-100 dark:border-dark-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="w-9 h-9 gradient-primary rounded-lg flex items-center justify-center shadow-md shadow-primary-500/30 group-hover:scale-105 transition-transform">
@@ -227,7 +227,6 @@ const Landing = () => {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-primary-400/10 dark:bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-8 items-center">
-
           {/* Left: Text */}
           <div className="text-center lg:text-left order-1">
             <motion.div
@@ -244,7 +243,7 @@ const Landing = () => {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="font-serif  tracking-wide text-4xl sm:text-5xl lg:text-6xl font-bold text-dark-900 dark:text-dark-50 leading-tight mb-6"
+              className="font-serif tracking-wide text-4xl sm:text-5xl lg:text-6xl font-bold text-dark-900 dark:text-dark-50 leading-tight mb-6"
             >
               Every book you've read,{' '}
               <span className="text-gradient">beautifully organized.</span>
@@ -353,7 +352,7 @@ const Landing = () => {
                     transition={{ duration: 0.2 }}
                     className="card p-6 sm:p-8 h-full hover:shadow-lg transition-shadow duration-300"
                   >
-                    <div className={`w-11 h-11 rounded-xl ${f.accent} flex items-center justify-center mb-5`}>
+                    <div className={`w-11 h-11 rounded-xl border border-[${f.accent}]-300 dark:border-[${f.accent}]-700 ${f.accent} flex items-center justify-center mb-5`}>
                       <Icon size={22} />
                     </div>
                     <h3 className="font-serif text-xl sm:text-2xl font-bold text-dark-900 dark:text-dark-50 mb-3 leading-snug">
@@ -373,10 +372,10 @@ const Landing = () => {
             <div className="card p-6 sm:p-8 bg-gradient-to-r from-primary-50 to-amber-50 dark:from-primary-900/40 dark:to-dark-900 border-primary-200 dark:border-primary-800/50">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex gap-3 flex-shrink-0">
-                  <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl border border-primary-300 dark:border-primary-700 bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-400 flex items-center justify-center">
                     <Download size={20} />
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl border border-primary-300 dark:border-primary-700 bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-400 flex items-center justify-center">
                     <Upload size={20} />
                   </div>
                 </div>

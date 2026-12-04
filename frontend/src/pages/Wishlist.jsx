@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Edit, Text, DollarSign, ExternalLink, ArrowRight, Sparkles, AlertTriangle, Copy } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Plus, Trash2, Edit, Text, DollarSign, ExternalLink, ArrowRight, Sparkles, Copy } from 'lucide-react';
 import Hero from '../components/common/Hero';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
@@ -69,16 +69,15 @@ const WishlistForm = ({ formData, setFormData, onSubmit, onCancel, submitLabel }
 const ITEMS_PER_PAGE_KEY = 'wishlist_items_per_page';
 
 const Wishlist = () => {
+  const navigate = useNavigate();
   const [wishlist, setWishlist] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deletingItem, setDeletingItem] = useState(null);
   const [sortBy, setSortBy] = useState('priority_desc');
   const [searchQuery, setSearchQuery] = useState('');
-  const [duplicateWarning, setDuplicateWarning] = useState(null); // { existing: item, pending: formData }
   const [showDuplicatesManager, setShowDuplicatesManager] = useState(false);
   const [allDuplicateGroups, setAllDuplicateGroups] = useState([]);
   const [scanningDuplicates, setScanningDuplicates] = useState(false);
@@ -123,67 +122,6 @@ const Wishlist = () => {
   };
 
   const resetForm = useCallback(() => setFormData(emptyForm), []);
-
-  // Step 1: check for duplicates before committing
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    try {
-      const response = await api.get('/wishlist', {
-        params: { search: formData.title.trim(), limit: 100 },
-      });
-      const exact = (response.data.wishlist || []).filter(
-        item => item.title.toLowerCase().trim() === formData.title.toLowerCase().trim()
-      );
-      if (exact.length > 0) {
-        // Pause and warn — don't submit yet
-        setDuplicateWarning({ existing: exact[0], pending: { ...formData } });
-        return;
-      }
-      await commitAdd(formData);
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to add item');
-    }
-  };
-
-  // Step 2a: user chose "Add anyway" (different edition/language)
-  const handleAddAnyway = async () => {
-    try {
-      await commitAdd(duplicateWarning.pending);
-    } catch (error) {
-      toast.error('Failed to add item');
-    }
-  };
-
-  // Step 2b: user chose "Update existing"
-  const handleDuplicateUpdate = async () => {
-    const { existing, pending } = duplicateWarning;
-    try {
-      await api.put(`/wishlist/${existing.id}`, {
-        ...pending,
-        price: pending.price !== '' && pending.price != null ? parseFloat(pending.price) : null,
-      });
-      toast.success('Existing entry updated!');
-      setShowAddModal(false);
-      setDuplicateWarning(null);
-      resetForm();
-      loadWishlist(1, itemsPerPage, sortBy, searchQuery);
-    } catch (error) {
-      toast.error('Failed to update entry');
-    }
-  };
-
-  // Shared actual POST — used by both "Add anyway" and normal add
-  const commitAdd = async (data) => {
-    await api.post('/wishlist', {
-      ...data,
-      price: data.price !== '' && data.price != null ? parseFloat(data.price) : null,
-    });
-    toast.success('Added to wishlist!');
-    setShowAddModal(false);
-    setDuplicateWarning(null);
-    resetForm();
-    loadWishlist(1, itemsPerPage, sortBy, searchQuery);
-  };
 
   const handleEdit = async (e) => {
     e.preventDefault();
@@ -240,7 +178,6 @@ const Wishlist = () => {
     setShowEditModal(true);
   };
 
-  const handleCancelAdd = useCallback(() => { setShowAddModal(false); resetForm(); }, [resetForm]);
   const handleCancelEdit = useCallback(() => { setShowEditModal(false); setEditingItem(null); resetForm(); }, [resetForm]);
 
   const handlePageChange = (page) => {
@@ -339,8 +276,8 @@ const Wishlist = () => {
         </motion.div>
       </Hero>
 
-      {/* Search */}
-      <div className="max-w-4xl mx-auto mb-4 sm:mb-6">
+      {/* Search — padded so it doesn't touch screen edges on mobile */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mb-4 sm:mb-6">
         <SearchBar
           onSearch={handleSearch}
           placeholder="Search by title, author, or genre..."
@@ -353,7 +290,7 @@ const Wishlist = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 sm:mb-8">
           <div className="flex flex-wrap items-center gap-3">
             {totalItems > 0 && (
-              <Button variant="primary" icon={Plus} onClick={() => setShowAddModal(true)} className="w-full sm:w-auto">
+              <Button variant="primary" icon={Plus} onClick={() => navigate('/wishlist/add')} className="w-full sm:w-auto">
                 Add to Wishlist
               </Button>
             )}
@@ -389,7 +326,7 @@ const Wishlist = () => {
             icon={searchQuery ? Search : Text}
             title={searchQuery ? `No results for "${searchQuery}"` : 'Your wishlist is empty'}
             description={searchQuery ? 'Try a different title, author, or genre' : 'Start adding books you want to read'}
-            action={!searchQuery && <Button variant="primary" icon={Plus} onClick={() => setShowAddModal(true)}>Add First Book</Button>}
+            action={!searchQuery && <Button variant="primary" icon={Plus} onClick={() => navigate('/wishlist/add')}>Add First Book</Button>}
           />
         ) : (
           <>
@@ -470,10 +407,6 @@ const Wishlist = () => {
         )}
       </div>
 
-      <Modal isOpen={showAddModal} onClose={handleCancelAdd} title="Add to Wishlist" size="md">
-        <WishlistForm formData={formData} setFormData={setFormData} onSubmit={handleAdd} onCancel={handleCancelAdd} submitLabel="Add to Wishlist" />
-      </Modal>
-
       <Modal isOpen={showEditModal} onClose={handleCancelEdit} title="Edit Wishlist Item" size="md">
         <WishlistForm formData={formData} setFormData={setFormData} onSubmit={handleEdit} onCancel={handleCancelEdit} submitLabel="Save Changes" />
       </Modal>
@@ -486,61 +419,6 @@ const Wishlist = () => {
         message={<>Are you sure you want to remove <strong>"{deletingItem?.title}"</strong> from your wishlist?</>}
         confirmText="Remove" cancelText="Cancel" danger
       />
-
-      {/* Duplicate Warning Dialog — shown when adding a book that already exists */}
-      {duplicateWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-900/60 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="card w-full max-w-lg p-6 space-y-5"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 flex items-center justify-center flex-shrink-0">
-                <AlertTriangle className="text-amber-600 dark:text-amber-400" size={20} />
-              </div>
-              <div>
-                <h3 className="font-serif font-semibold text-lg text-dark-900 dark:text-dark-50">Possible duplicate</h3>
-                <p className="text-sm text-dark-500 dark:text-dark-400 mt-1">
-                  A book with this title already exists in your wishlist.
-                </p>
-              </div>
-            </div>
-
-            {/* Side-by-side comparison */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-xl bg-dark-50 dark:bg-dark-900 border border-dark-200 dark:border-dark-700">
-                <p className="text-xs font-semibold uppercase tracking-wide text-dark-400 dark:text-dark-500 mb-2">Existing</p>
-                <p className="font-serif font-semibold text-sm text-dark-900 dark:text-dark-50 line-clamp-2">{duplicateWarning.existing.title}</p>
-                {duplicateWarning.existing.author && <p className="text-xs italic text-dark-500 dark:text-dark-400 mt-1">by {duplicateWarning.existing.author}</p>}
-                {duplicateWarning.existing.genre && <p className="text-xs text-dark-500 dark:text-dark-400 mt-1">{duplicateWarning.existing.genre}</p>}
-              </div>
-              <div className="p-3 rounded-xl bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800">
-                <p className="text-xs font-semibold uppercase tracking-wide text-primary-500 dark:text-primary-400 mb-2">New entry</p>
-                <p className="font-serif font-semibold text-sm text-dark-900 dark:text-dark-50 line-clamp-2">{duplicateWarning.pending.title}</p>
-                {duplicateWarning.pending.author && <p className="text-xs italic text-dark-500 dark:text-dark-400 mt-1">by {duplicateWarning.pending.author}</p>}
-                {duplicateWarning.pending.genre && <p className="text-xs text-dark-500 dark:text-dark-400 mt-1">{duplicateWarning.pending.genre}</p>}
-              </div>
-            </div>
-
-            <p className="text-xs text-dark-400 dark:text-dark-500 italic">
-              If this is a different language edition, choose "Add anyway" to keep both.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-2 pt-1">
-              <Button variant="secondary" onClick={() => setDuplicateWarning(null)} className="flex-1">
-                Cancel
-              </Button>
-              <Button variant="ghost" onClick={handleAddAnyway} className="flex-1">
-                Add anyway
-              </Button>
-              <Button variant="primary" onClick={handleDuplicateUpdate} className="flex-1">
-                Update existing
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      )}
 
       {/* Duplicates Manager Modal */}
       {showDuplicatesManager && (

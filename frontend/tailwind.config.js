@@ -54,8 +54,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Source Sans 3"', '"Open Sans"', 'system-ui', 'sans-serif'],
-        serif: ['"Source Serif Pro"', '"Source Serif 4"', 'Georgia', 'Cambria', 'serif'],
+        serif: ['Bitter', '"Source Serif Pro"', '"Source Serif 4"', '"Palatino Linotype"', 'Constantia', 'serif'],
+        sans: ['Parkinsans', '"Source Sans 3"', '"Segoe UI Variable"', 'system-ui', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

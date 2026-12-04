@@ -22,6 +22,7 @@ import ViewBook from '../pages/ViewBook';
 import EditBook from '../pages/EditBook';
 import Favorites from '../pages/Favorites';
 import Wishlist from '../pages/Wishlist';
+import AddWishlistBook from '../pages/AddWishlistBook';
 import Settings from '../pages/Settings';
 import About from '../pages/About';
 import ImportBooks from '../components/data/ImportBooks';
@@ -112,6 +113,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <Wishlist />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'wishlist/add',
+        element: (
+          <ProtectedRoute>
+            <AddWishlistBook />
           </ProtectedRoute>
         ),
       },

@@ -80,7 +80,9 @@ const BookCard = ({ book, onDelete, onFavoriteToggle, index = 0 }) => {
               {book.author && (
                 <p className="text-xs sm:text-sm text-dark-600 dark:text-dark-300 flex items-center gap-1 min-w-0">
                   <span className="text-dark-400 dark:text-dark-500 flex-shrink-0">by</span>
-                  <span className="italic truncate">{book.author}</span>
+                  {/* pr-1: gives italic letters a 4px right buffer so the slanted
+                      edge of the last character isn't clipped by overflow:hidden */}
+                  <span className="italic truncate pr-1">{book.author}</span>
                 </p>
               )}
             </div>
@@ -121,8 +123,8 @@ const BookCard = ({ book, onDelete, onFavoriteToggle, index = 0 }) => {
                 <motion.div whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.96 }}>
                   <Link
                     to={`/books/${book.id}/edit`}
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-green-50 dark:bg-green-900/40
-                    border border-green-200 dark:border-green-700 text-green-500 dark:text-green-400 flex items-center justify-center
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-green-100/60 dark:bg-green-900/40
+                    border border-green-300/90 dark:border-green-700 text-green-500 dark:text-green-400 flex items-center justify-center
                     hover:border-green-300 hover:text-green-600 dark:hover:border-green-700 dark:hover:text-green-400 transition-colors"
                     title="Edit Book"
                   >

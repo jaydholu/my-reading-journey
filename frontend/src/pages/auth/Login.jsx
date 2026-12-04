@@ -161,7 +161,7 @@ const Login = () => {
               loading={loading}
               className="w-full"
               icon={LogIn}
-              iconPlace="left"
+              iconPlace="right"
             >
               Sign In
             </Button>
