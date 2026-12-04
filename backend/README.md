@@ -5,7 +5,7 @@
 ![Python](https://img.shields.io/badge/python-3.11+-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.109-green)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Motor-brightgreen)
-![Version](https://img.shields.io/badge/version-4.0.0-blue)
+![API-Version](https://img.shields.io/badge/version-1.0.0-blue)
 
 ---
 
