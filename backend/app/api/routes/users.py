@@ -34,13 +34,13 @@ def serialize_user(user: dict) -> dict:
     }
 
 
-@router.get("/", response_model=UserResponse)
+@router.get("", response_model=UserResponse)
 async def get_profile(current_user: dict = Depends(get_current_active_user)):
     """Get user profile"""
     return serialize_user(current_user)
 
 
-@router.put("/", response_model=UserResponse)
+@router.put("", response_model=UserResponse)
 async def update_profile(
     update_data: UserUpdateRequest,
     current_user: dict = Depends(get_current_active_user)
@@ -74,7 +74,7 @@ async def update_profile(
 
 
 @router.post("/picture", response_model=UserResponse)
-async def upload_profile_picture(
+async def update_profile_picture(
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_active_user)
 ):
